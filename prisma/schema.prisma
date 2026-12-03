@@ -1,0 +1,256 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ImportFormat {
+  JSON
+  XLSX
+}
+
+enum ImportMode {
+  FULL_WEEK
+  PARTIAL_DATES
+}
+
+enum ImportStatus {
+  DRAFT
+  READY
+  PUBLISHED
+  REJECTED
+}
+
+enum ChangeKind {
+  ADDED
+  REMOVED
+  MODIFIED
+  MOVED
+}
+
+enum NotificationStatus {
+  PENDING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+enum VkEventStatus {
+  RECEIVED
+  PROCESSING
+  PROCESSED
+  FAILED
+}
+
+model Group {
+  id        String             @id @default(cuid())
+  code      String             @unique
+  active    Boolean            @default(true)
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  users     User[]
+  revisions ScheduleRevision[]
+  heads     ScheduleHead[]
+}
+
+model User {
+  id                   String       @id @default(cuid())
+  vkId                 BigInt       @unique
+  groupId              String?
+  group                Group?       @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  settings             UserSettings?
+  notifications        Notification[]
+  createdAt            DateTime     @default(now()) @db.Timestamptz(3)
+
+  @@index([groupId])
+}
+
+model UserSettings {
+  id                    String   @id @default(cuid())
+  userId                String   @unique
+  changeNotifications   Boolean  @default(false)
+  announcementNotifications Boolean @default(false)
+  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ScheduleImport {
+  id                  String             @id @default(cuid())
+  fileHash            String
+  publicationHash     String?
+  sourceFile          Bytes?
+  editVersion         Int                @default(0)
+  sourceFileName      String
+  format              ImportFormat
+  weekStart           DateTime           @db.Date
+  mode                ImportMode
+  areas               Json
+  confirmedEmptyAreas Json               @default("[]")
+  issues              Json               @default("[]")
+  status              ImportStatus       @default(DRAFT)
+  createdByVkId       BigInt?
+  baseRevisionIds     Json?
+  createdAt           DateTime           @default(now()) @db.Timestamptz(3)
+  publishedAt         DateTime?          @db.Timestamptz(3)
+  items               ImportItem[]
+  revisions           ScheduleRevision[]
+
+  @@index([fileHash])
+  @@index([status, createdAt])
+}
+
+model ImportItem {
+  id              String        @id @default(cuid())
+  importId        String
+  ordinal         Int           @default(0)
+  sourceLocation  String
+  sourceRaw       Json
+  parsed          Json?
+  issues          Json           @default("[]")
+  resolution      Json?
+  resolvedAt      DateTime?      @db.Timestamptz(3)
+  scheduleImport  ScheduleImport @relation(fields: [importId], references: [id], onDelete: Cascade)
+
+  @@unique([importId, sourceLocation])
+  @@index([importId, resolvedAt])
+}
+
+model ScheduleRevision {
+  id                 String             @id @default(cuid())
+  groupId            String
+  weekStart          DateTime           @db.Date
+  revision           Int
+  importId           String?
+  createdByVkId      BigInt?
+  publishedAt        DateTime           @default(now()) @db.Timestamptz(3)
+  group              Group              @relation(fields: [groupId], references: [id], onDelete: Restrict)
+  scheduleImport     ScheduleImport?    @relation(fields: [importId], references: [id], onDelete: SetNull)
+  previousRevisionId String?
+  previousRevision   ScheduleRevision?  @relation("RevisionHistory", fields: [previousRevisionId], references: [id], onDelete: SetNull)
+  nextRevisions      ScheduleRevision[] @relation("RevisionHistory")
+  currentHead        ScheduleHead?
+  lessons            Lesson[]
+  coverage           ScheduleCoverage[]
+  changes            ScheduleChange[]
+  notifications      Notification[]
+
+  @@unique([groupId, weekStart, revision])
+  @@index([groupId, weekStart, publishedAt])
+}
+
+model ScheduleHead {
+  id         String           @id @default(cuid())
+  groupId    String
+  weekStart  DateTime         @db.Date
+  revisionId String           @unique
+  group      Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  revision   ScheduleRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, weekStart])
+}
+
+model ScheduleCoverage {
+  id            String           @id @default(cuid())
+  revisionId    String
+  date          DateTime         @db.Date
+  complete      Boolean          @default(true)
+  confirmedEmpty Boolean         @default(false)
+  revision      ScheduleRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@unique([revisionId, date])
+  @@index([date])
+}
+
+model Lesson {
+  id           String           @id @default(cuid())
+  revisionId   String
+  date         DateTime         @db.Date
+  number       Int
+  startTime    String?
+  startTimeKnown Boolean        @default(false)
+  endTime      String?
+  endTimeKnown Boolean          @default(false)
+  subject      String
+  teacher      String?
+  teacherKnown Boolean          @default(false)
+  address      String?
+  addressKnown Boolean          @default(false)
+  room         String?
+  roomKnown    Boolean          @default(false)
+  subgroup     String?
+  subgroupKnown Boolean         @default(false)
+  note         String?
+  noteKnown    Boolean          @default(false)
+  sourceFormat ImportFormat
+  sourceLocation String
+  sourceRaw    Json?
+  revision     ScheduleRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, date, number])
+}
+
+model ScheduleChange {
+  id             String           @id @default(cuid())
+  revisionId     String
+  kind           ChangeKind
+  beforeSnapshot Json?
+  afterSnapshot  Json?
+  changedFields  Json             @default("[]")
+  needsReview    Boolean          @default(false)
+  revision       ScheduleRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+
+  @@index([revisionId, needsReview])
+}
+
+model Notification {
+  id             String             @id @default(cuid())
+  userId         String
+  revisionId     String
+  idempotencyKey String             @unique
+  randomId       Int
+  changeIds      Json
+  payload        Json
+  status         NotificationStatus @default(PENDING)
+  attempts       Int                @default(0)
+  nextAttemptAt  DateTime           @default(now()) @db.Timestamptz(3)
+  lockedAt       DateTime?          @db.Timestamptz(3)
+  sentAt         DateTime?          @db.Timestamptz(3)
+  lastError      String?
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  revision       ScheduleRevision   @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  createdAt      DateTime           @default(now()) @db.Timestamptz(3)
+
+  @@unique([userId, revisionId])
+  @@index([status, nextAttemptAt])
+}
+
+model ProcessedVkEvent {
+  eventId     String         @id
+  queueSequence BigInt       @unique @default(autoincrement())
+  groupId     Int
+  eventType   String
+  status      VkEventStatus  @default(RECEIVED)
+  payload     Json           @default("{}")
+  attempts    Int            @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lockedAt    DateTime?      @db.Timestamptz(3)
+  receivedAt  DateTime       @default(now()) @db.Timestamptz(3)
+  processedAt DateTime?      @db.Timestamptz(3)
+  lastError   String?
+
+  @@index([status, nextAttemptAt])
+}
+
+model AdminAction {
+  id          String   @id @default(cuid())
+  actorVkId   BigInt?
+  action      String
+  importId    String?
+  revisionId  String?
+  metadata    Json?
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([createdAt])
+  @@index([actorVkId, createdAt])
+}

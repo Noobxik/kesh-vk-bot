@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+.data/
+.worktrees/
+worktrees/
+src/generated/prisma/
+source-data/
+handoff-*.zip
+/backup*.sql
+*.dump

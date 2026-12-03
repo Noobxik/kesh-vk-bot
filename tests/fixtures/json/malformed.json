@@ -1,0 +1,52 @@
+{
+  "group": "G-BROKEN",
+  "days": {
+    "Четверг": [
+      {
+        "number": null,
+        "time": null,
+        "subject": "3",
+        "teacher": null,
+        "address": null,
+        "room": null,
+        "note": null
+      },
+      {
+        "number": 4,
+        "time": "11:00\nДанные сместились\nКорпус B",
+        "subject": "Физика",
+        "teacher": null,
+        "address": null,
+        "room": null,
+        "note": null
+      },
+      {
+        "number": 8,
+        "time": "15:25",
+        "subject": "История",
+        "teacher": "Пример Примеров",
+        "address": null,
+        "room": "12",
+        "note": null
+      },
+      {
+        "number": 8,
+        "time": "15:25",
+        "subject": "География",
+        "teacher": null,
+        "address": null,
+        "room": "13",
+        "note": null
+      },
+      {
+        "number": 10,
+        "time": "Sat Dec 30 1899 17:55:17 GMT+0230 (Some Standard Time)",
+        "subject": "Химия",
+        "teacher": null,
+        "address": null,
+        "room": null,
+        "note": null
+      }
+    ]
+  }
+}
