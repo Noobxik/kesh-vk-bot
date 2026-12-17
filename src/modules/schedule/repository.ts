@@ -6,17 +6,18 @@ import { renderChanges } from '../notifications/renderer.js';
 export class PrismaScheduleRepository {
   constructor(private readonly prisma: Pick<PrismaClient, 'group' | 'scheduleHead' | 'scheduleCoverage' | 'lesson' | 'scheduleRevision'>) {}
 
-  async getRecentChanges(groupCode: string): Promise<string> {
+  async getRecentChangeItems(groupCode: string): Promise<Array<Change & { publishedAt: string }>> {
     const revisions = await this.prisma.scheduleRevision.findMany({
       where: { group: { code: groupCode }, previousRevisionId: { not: null } },
       orderBy: { publishedAt: 'desc' },
       take: 10,
       select: {
+        publishedAt: true,
         previousRevision: { select: { coverage: { where: { complete: true }, select: { date: true } } } },
         changes: { orderBy: { id: 'asc' }, select: { kind: true, beforeSnapshot: true, afterSnapshot: true, changedFields: true, needsReview: true } },
       },
     });
-    const changes: Change[] = [];
+    const changes: Array<Change & { publishedAt: string }> = [];
     for (const revision of revisions) {
       const covered = new Set((revision.previousRevision?.coverage ?? []).map((row) => formatUtcDate(row.date)));
       for (const row of revision.changes) {
@@ -24,14 +25,22 @@ export class PrismaScheduleRepository {
         const after = row.afterSnapshot as unknown as Lesson | null;
         if (![before?.date, after?.date].some((date) => date !== undefined && covered.has(date))) continue;
         changes.push({
-          kind: row.kind.toLowerCase() as Change['kind'], before, after,
+          kind: row.kind.toLowerCase() as Change['kind'],
+          before,
+          after,
           changedFields: Array.isArray(row.changedFields) ? row.changedFields as string[] : [],
           needsReview: row.needsReview,
+          publishedAt: revision.publishedAt ? revision.publishedAt.toISOString() : '',
         });
         if (changes.length >= 12) break;
       }
       if (changes.length >= 12) break;
     }
+    return changes;
+  }
+
+  async getRecentChanges(groupCode: string): Promise<string> {
+    const changes = await this.getRecentChangeItems(groupCode);
     return changes.length ? renderChanges(changes) : `Для группы ${groupCode} пока нет изменений расписания`;
   }
 

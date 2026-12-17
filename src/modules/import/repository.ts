@@ -15,7 +15,7 @@ export type StoredDraft = {
 export class PrismaImportRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
-  async createDraft(document: DraftDocument, sourceFileName: string, sourceFile: Uint8Array): Promise<Record<string, string | null>> {
+  async createDraft(document: DraftDocument, sourceFileName: string, sourceFile: Uint8Array | null): Promise<Record<string, string | null>> {
     const groups = [...new Set(document.scope.areas.map((area) => area.groupCode))];
     const groupRows = await this.prisma.group.findMany({
       where: { code: { in: groups } },
@@ -38,7 +38,7 @@ export class PrismaImportRepository {
       data: {
         id: document.draftId,
         fileHash: document.fileHash,
-        sourceFile: new Uint8Array(sourceFile),
+        sourceFile: sourceFile ? new Uint8Array(sourceFile) : null,
         sourceFileName,
         format: document.format === 'xlsx' ? ImportFormat.XLSX : ImportFormat.JSON,
         weekStart: toUtcDate(document.scope.weekStart),
@@ -126,11 +126,16 @@ export class PrismaImportRepository {
   async getSourceFile(draftId: string): Promise<Uint8Array> {
     const record = await this.prisma.scheduleImport.findUnique({
       where: { id: draftId },
-      select: { sourceFile: true },
+      select: { sourceFile: true, fileHash: true },
     });
     if (!record) throw new Error(`Import draft ${draftId} was not found.`);
-    if (!record.sourceFile) throw new Error(`The source file for import ${draftId} is not archived.`);
-    return new Uint8Array(record.sourceFile);
+    if (record.sourceFile) return new Uint8Array(record.sourceFile);
+    const sibling = await this.prisma.scheduleImport.findFirst({
+      where: { fileHash: record.fileHash, sourceFile: { not: null } },
+      select: { sourceFile: true },
+    });
+    if (!sibling?.sourceFile) throw new Error(`The source file for import ${draftId} is not archived.`);
+    return new Uint8Array(sibling.sourceFile);
   }
 
   async saveDraft(document: DraftDocument, issues: ImportIssue[], expectedEditVersion: number): Promise<'DRAFT' | 'READY'> {

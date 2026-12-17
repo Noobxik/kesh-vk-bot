@@ -23,20 +23,36 @@ type ResolvedCell = {
 
 const WEEKDAYS = new Map<string, number>([
   ['понедельник', 1],
+  ['пн', 1],
   ['вторник', 2],
+  ['вт', 2],
   ['среда', 3],
+  ['ср', 3],
   ['четверг', 4],
+  ['чт', 4],
   ['пятница', 5],
+  ['пт', 5],
   ['суббота', 6],
+  ['сб', 6],
   ['воскресенье', 7],
+  ['вс', 7],
 ]);
+
+export function readXlsxWorkbook(bytes: Uint8Array): XLSX.WorkBook {
+  // SheetJS is used because ExcelJS rejects the source workbook's overlapping merge ranges.
+  try {
+    return XLSX.read(bytes, { type: 'array', cellDates: false, cellNF: true, cellText: false });
+  } catch (error) {
+    throw new Error(`Could not read XLSX workbook: ${error instanceof Error ? error.message : String(error)}`);
+  }
+}
 
 export function discoverXlsxGroups(bytes: Uint8Array): string[] {
   return [...discoverXlsxWeekdays(bytes).keys()].sort((a, b) => a.localeCompare(b, 'ru'));
 }
 
-export function discoverXlsxWeekdays(bytes: Uint8Array): Map<string, number[]> {
-  const workbook = XLSX.read(bytes, { type: 'array', cellDates: false });
+export function discoverXlsxWeekdays(source: Uint8Array | XLSX.WorkBook): Map<string, number[]> {
+  const workbook = source instanceof Uint8Array ? readXlsxWorkbook(source) : source;
   const groups = new Map<string, Set<number>>();
   for (const sheetName of workbook.SheetNames) {
     const sheet = workbook.Sheets[sheetName] as Sheet | undefined;
@@ -52,15 +68,9 @@ export function discoverXlsxWeekdays(bytes: Uint8Array): Map<string, number[]> {
   return new Map([...groups].map(([group, weekdays]) => [group, [...weekdays].sort((a, b) => a - b)]));
 }
 
-export async function parseXlsx(bytes: Uint8Array, scope: ImportScope): Promise<ParsedImport> {
+export async function parseXlsx(source: Uint8Array | XLSX.WorkBook, scope: ImportScope): Promise<ParsedImport> {
   const areaKeys = validateImportScope(scope);
-  // SheetJS is used because ExcelJS rejects the source workbook's overlapping merge ranges.
-  let workbook: XLSX.WorkBook;
-  try {
-    workbook = XLSX.read(bytes, { type: 'array', cellDates: false, cellNF: true, cellText: false });
-  } catch (error) {
-    throw new Error(`Could not read XLSX workbook: ${error instanceof Error ? error.message : String(error)}`);
-  }
+  const workbook = source instanceof Uint8Array ? readXlsxWorkbook(source) : source;
 
   const lessons: Lesson[] = [];
   const issues: ImportIssue[] = [];
@@ -261,7 +271,7 @@ function findGroupBlocks(sheet: Sheet, maxRow: number, maxCol: number, merges: M
       if (typeof value !== 'string' || !value.trim()) continue;
       const firstWeekday = weekdayNumber(nonEmptyValue(getCell(sheet, row + 1, col)));
       if (firstWeekday === null) continue;
-      candidates.push({ col, code: value.trim(), cell: addressAt(row, col) });
+      candidates.push({ col, code: value.replace(/\s+/g, ' ').trim(), cell: addressAt(row, col) });
     }
 
     for (let index = 0; index < candidates.length; index++) {
@@ -271,13 +281,20 @@ function findGroupBlocks(sheet: Sheet, maxRow: number, maxCol: number, merges: M
       const mergeEnd = merges
         .filter((merge) => merge.s.r === row && merge.s.c === candidate.col)
         .reduce((furthest, merge) => Math.max(furthest, merge.e.c + 1), candidate.col);
-      const fallbackEnd = candidate.col + 21;
-      const endColumn = Math.min(nextColumn, mergeEnd > candidate.col ? mergeEnd : fallbackEnd);
+      const fallbackEnd = candidate.col + 24;
+      const endColumn = Math.min(nextColumn, Math.max(mergeEnd, fallbackEnd));
       const days: GroupBlock['days'] = [];
-      for (let col = candidate.col; col < endColumn; col += 3) {
+      const seenWeekdays = new Set<number>();
+      for (let col = candidate.col; col < endColumn;) {
         const weekday = weekdayNumber(nonEmptyValue(getCell(sheet, row + 1, col)));
-        if (weekday === null) break;
+        if (weekday === null) {
+          col += 1;
+          continue;
+        }
+        if (seenWeekdays.has(weekday)) break;
+        seenWeekdays.add(weekday);
         days.push({ weekday, col });
+        col += 3;
       }
       if (days.length > 0) {
         blocks.push({
@@ -344,8 +361,9 @@ function resolveCell(sheet: Sheet, mergeIndex: Map<number, MergeRange[]>, row: n
 
 function parseLessonNumber(value: unknown): number | null {
   const text = typeof value === 'number' ? String(value) : typeof value === 'string' ? value.trim() : '';
-  if (!/^\d+$/.test(text)) return null;
-  const number = Number(text);
+  const match = /^(?:№\s*)?(\d+)(?:\s*(?:\.|пара))?$/i.exec(text);
+  if (!match) return null;
+  const number = Number(match[1]);
   return Number.isSafeInteger(number) && number > 0 ? number : null;
 }
 
@@ -386,7 +404,7 @@ function parseTimeCell(cell: Cell | undefined): {
   }
 
   const text = String(value).trim();
-  const match = /^(\d{1,2}):(\d{2})(?:\s*(?:-|–|—|до)\s*(\d{1,2}):(\d{2}))?$/i.exec(text);
+  const match = /^(?:с\s+)?(\d{1,2})[:.](\d{2})(?:\s*(?:-|–|—|до)\s*(\d{1,2})[:.](\d{2}))?$/i.exec(text);
   if (!match) {
     return {
       startTime: { known: false },
@@ -454,7 +472,12 @@ function formatClock(hour: number, minute: number): string | null {
 
 function weekdayNumber(value: unknown): number | null {
   if (typeof value !== 'string') return null;
-  return WEEKDAYS.get(value.trim().toLocaleLowerCase('ru-RU')) ?? null;
+  const normalized = value.trim().toLocaleLowerCase('ru-RU');
+  if (!normalized || normalized.length > 40) return null;
+  const direct = WEEKDAYS.get(normalized);
+  if (direct !== undefined) return direct;
+  const firstWord = /^([а-яё]+)(?:[\s,.:;(\-–—/]|$)/iu.exec(normalized)?.[1];
+  return firstWord ? WEEKDAYS.get(firstWord) ?? null : null;
 }
 
 function getCell(sheet: Sheet, row: number, col: number): Cell | undefined {

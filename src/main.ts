@@ -7,6 +7,8 @@ import { createPrismaClient } from './db/prisma.js';
 import { PrismaVkEventRepository } from './platform/vk/event-repository.js';
 import { createCallbackHandler, type CallbackResult } from './platform/vk/callback.js';
 import { registerAdmin } from './platform/admin.js';
+import { registerMap } from './platform/map.js';
+import { registerVkApp } from './platform/vkapp.js';
 
 export type CallbackHandler = (payload: unknown) => Promise<CallbackResult>;
 
@@ -38,6 +40,11 @@ export async function startServer(config = loadConfig(process.env)): Promise<Fas
     }, new PrismaVkEventRepository(prisma));
   }
   const app = buildApp(config, callbackHandler);
+  registerMap(app, config.publicBaseUrl);
+  registerVkApp(app, prisma, {
+    timeZone: config.collegeTimeZone,
+    miniAppSecret: config.vk.miniAppSecret,
+  });
   const adminUser = process.env.ADMIN_USERNAME;
   const adminPassword = process.env.ADMIN_PASSWORD;
   if (adminUser && adminPassword) registerAdmin(app, prisma, { username: adminUser, password: adminPassword });
