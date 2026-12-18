@@ -4,379 +4,141 @@ export const ADMIN_PAGE = `<!doctype html>
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Расписание · Колледж «Царицыно»</title>
   <style>
 ${BASE_CSS}
-    .bar-nav { display: flex; align-items: center; gap: 6px; }
-    .tab-btn {
-      border: 2px solid transparent;
-      background: transparent;
-      color: var(--ink-2);
-      font: 800 14px var(--font);
-      padding: 7px 14px;
-      border-radius: 8px;
-      cursor: pointer;
+    body{background:#fbfaf6;--line:#deded6;--muted:#64635d;--accent:#a53d25;--wide:1060px}
+    button,input{font:inherit}
+    button{border:0;background:none;cursor:pointer;padding:0}
+    :focus-visible,.dropzone:focus-within{outline:2px solid var(--brick-d);outline-offset:3px}
+    .bar{height:76px;padding:0 max(24px,calc((100% - var(--wide))/2));border-bottom:1px solid var(--line);background:white}
+    .brand{gap:9px}
+    .logo{width:37px;height:40px}
+    .brand-name{letter-spacing:.035em;line-height:1.13}
+    .bar-nav{display:flex;height:76px;position:absolute;left:50%;transform:translateX(-50%);gap:30px}
+    .bar-nav>*{display:flex;gap:8px;align-items:center;color:#565650;border-bottom:3px solid transparent;padding-top:3px;font-size:14px;font-weight:550;text-decoration:none}
+    .bar-nav svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+    .bar-nav>*:hover,.tab-btn.active,.room-link{color:var(--accent)}
+    .tab-btn.active{border-color:var(--brick)}
+    .count-tag,.field-hint,.status-empty,.file-size,.problem-msg,.lesson-meta,.day-date,.day-placeholder,.day-foot,.group-empty{color:var(--muted);font-size:14px}
+    main{max-width:calc(var(--wide) + 48px);margin:auto;padding:36px 24px 64px}
+    .panel,.group-dropdown,.file-selected{display:none}
+    .panel.active,.group-dropdown.open{display:block}
+    h1{font-size:clamp(26px,3vw,36px);line-height:1.15;letter-spacing:-.04em;margin:0 0 26px;font-weight:700}
+    .card,.day-card{background:white;border:1px solid var(--line);border-radius:14px;min-width:0;overflow-wrap:anywhere}
+    .card{padding:24px}
+    .upload-grid,.schedule-grid{display:grid;grid-template-columns:minmax(0,1.58fr) minmax(0,1fr);gap:20px;align-items:start}
+    .field{margin-bottom:22px}
+    .field-label,.day-head,.file-selected.show{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .field-label{font-weight:650;margin-bottom:10px;flex-wrap:wrap}
+    .field-hint{font-weight:400;font-size:13px}
+    .week-row,.weeks-bar,.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .chip,input[type=date],input[type=text],.week-chip{border:1px solid var(--line);border-radius:9px;background:white;height:42px;padding:0 12px;min-width:0;font-size:14px;font-weight:500}
+    .chip:hover,.week-chip:hover,.week-chip.active,.chip[aria-pressed=true]{color:var(--accent);border-color:#d6a895;background:#fff7f1}
+    .icon-btn{width:42px;padding:0;font-size:20px}
+    .dropzone{position:relative;text-align:center;padding:26px 10px;border:1px dashed #bcb9af;border-radius:12px;background:#fbfaf6}
+    .dropzone input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+    .dropzone:hover,.dropzone.drag{border-color:var(--accent);background:#fff7f1}
+    .dropzone svg{display:block;margin:0 auto 10px;color:var(--accent)}
+    .dropzone-title{font-size:15px;font-weight:600}
+    .dropzone-title span{color:var(--accent)}
+    .file-selected{background:#f7f6f1;padding:12px 14px;border-radius:10px;margin-top:8px}
+    .file-name{font-weight:600;overflow-wrap:anywhere}
+    .file-clear{width:38px;height:38px;flex:none;font-size:23px}
+    .option{display:flex;align-items:center;gap:12px;cursor:pointer;font-size:14px;padding:10px 0}
+    .option+.option{border-top:1px solid #eeede8}
+    .option input{accent-color:var(--accent);width:18px;height:18px;flex:none;margin:0}
+    .btn-primary{background:var(--accent);color:white;border-radius:10px;font-weight:600;padding:14px;width:100%}
+    .btn-primary:hover{background:#8c321e}
+    .btn-primary:disabled{opacity:.55;cursor:wait}
+    #statusCard{scroll-margin-top:16px}
+    .status-title{font-size:20px;letter-spacing:-.025em;margin:0 0 14px;font-weight:650}
+    .progress-track{height:6px;border-radius:6px;background:#ecebe5;overflow:hidden;margin:16px 0 8px}
+    .progress-fill{height:100%;background:var(--accent)}
+    .progress-fill.done{background:var(--ok)}
+    .progress-fill.failed{background:var(--err)}
+    .stats-row{margin-top:16px}
+    .stat-box{display:flex;flex-direction:row-reverse;justify-content:space-between;align-items:center;border-top:1px solid #eeede8;padding:10px 0;font-size:14px}
+    .stat-val{font-weight:650;font-variant-numeric:tabular-nums}
+    .banner{padding:12px;border-radius:8px;font-size:14px;margin-top:10px}
+    .ok{color:var(--ok);background:var(--ok-s)}
+    .warn{background:#fff2dc;color:#71420c}
+    .err{color:var(--err);background:var(--err-s)}
+    .problems-list{list-style:none;padding:0;margin:12px 0 0;max-height:300px;overflow:auto}
+    .problems-list li{padding:10px 0;border-top:1px solid var(--line)}
+    .problem-group,.lesson-subject,.day-title{font-weight:650}
+    .toolbar{margin-bottom:18px;gap:14px}
+    .group-picker{position:relative;flex:1;max-width:300px;min-width:190px}
+    .group-picker input{width:100%}
+    .group-dropdown{position:absolute;inset:calc(100% + 5px) 0 auto;background:white;border:1px solid var(--line);border-radius:10px;max-height:265px;overflow:auto;z-index:3;box-shadow:0 8px 22px #312c2012}
+    .group-item,.group-empty{padding:10px 14px;cursor:pointer}
+    .group-item:hover,.group-item.active{color:var(--accent);background:#fff5ee}
+    .weeks-bar{margin-bottom:22px}
+    .week-chip{font-size:13px;height:36px}
+    .schedule-grid{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch}
+    .day-card{display:flex;flex-direction:column}
+    .day-head{padding:16px 18px;border-bottom:1px solid var(--line)}
+    .day-title{font-size:17px}
+    .day-date{margin-left:8px}
+    .badge,.lesson-tag{font-size:13px;white-space:nowrap;color:var(--muted)}
+    .badge-count,.lesson-tag{color:var(--accent)}
+    .day-body{flex:1;padding:0 18px}
+    .day-placeholder,.day-foot{padding:14px 0}
+    .day-foot{margin:0 18px;border-top:1px solid var(--line);font-size:13px}
+    .lesson{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;padding:14px 0}
+    .lesson+.lesson{border-top:1px solid #eeede8}
+    .lesson-num,.lesson-time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:13px}
+    .lesson-subject{margin:3px 0}
+    .room-link{text-underline-offset:3px}
+    @media(max-width:900px){
+      .bar{height:60px;padding:0 16px}
+      .logo{width:30px;height:32px}
+      .brand-name{font-size:11px}
+      .brand{gap:6px}
+      .bar-nav{position:fixed;bottom:max(12px,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:min(510px,calc(100% - 24px));height:68px;padding:5px;gap:0;z-index:10;background:#fffefaed;border-radius:38px;box-shadow:0 6px 24px #302a1e20,0 1px 4px #2d271e16;border:1px solid #fff}
+      @supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
+        .bar-nav{background:#fffefacc;backdrop-filter:blur(16px) saturate(145%);-webkit-backdrop-filter:blur(16px) saturate(145%)}
+      }
+      .bar-nav>*{flex-direction:column;justify-content:center;gap:4px;padding:0;font-size:clamp(10px,2.7vw,12px);border:0;position:relative}
+      .bar-nav svg{width:21px;height:21px}
+      .bar-nav:before{content:'';position:absolute;inset:5px auto 5px 5px;width:calc((100% - 10px)/4);background:linear-gradient(155deg,#ffffff24,#db6d3414);box-shadow:inset 0 0 0 1px #c46b431f,inset 0 1px 2px #fff,0 1px 4px #70411f12;border-radius:32px;transition:transform .28s ease}
+      .bar-nav.schedule:before{transform:translateX(100%)}
+      main{padding:24px 16px calc(110px + env(safe-area-inset-bottom))}
+      html{scroll-padding-bottom:100px}
+      h1{margin-bottom:20px}
+      .upload-grid,.schedule-grid{grid-template-columns:minmax(0,1fr);gap:16px}
+      .card{padding:18px}
+      input[type=date],input[type=text]{font-size:16px}
     }
-    .tab-btn:hover { color: var(--ink); background: var(--cream); }
-    .tab-btn.active { background: var(--ink); color: #fff; border-color: var(--ink); }
-
-    .bar-right { display: flex; align-items: center; gap: 8px; }
-    .pill-link {
-      text-decoration: none;
-      font: 800 13px var(--font);
-      border: 1px solid #d4d1c8;
-      border-radius: 8px;
-      padding: 6px 13px;
-      background: #fff;
+    @media(max-width:600px){
+      .field-label{gap:4px 10px}
+      .week-row{display:grid;width:100%;grid-template-columns:42px minmax(0,1fr) 42px}
+      .week-row input{width:100%}
+      .week-row .chip:not(.icon-btn){grid-column:1/-1}
+      .quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;grid-column:1/-1}
+      .week-row .quick .chip{grid-column:auto;padding:0 4px;font-size:13px}
+      .group-picker{max-width:none;flex-basis:100%}
+      .day-date{display:block;margin:2px 0 0}
+      .weeks-bar{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+      .week-chip{flex:none}
+      .dropzone-title{font-size:14px}
+      .dropzone-title .drag-hint{display:none}
+      .card{padding:15px}
     }
-    .pill-link:hover { background: var(--ochre); }
-    .count-tag {
-      font: 800 12px var(--font);
-      background: var(--cream);
-      border: 1px solid #d4d1c8;
-      border-radius: 8px;
-      padding: 5px 11px;
-      white-space: nowrap;
-    }
-
-    main { max-width: 1120px; margin: 0 auto; padding: 26px 18px 64px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
-
-    h1 {
-      margin: 0 0 20px;
-      font-size: clamp(28px, 4.5vw, 40px);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1;
-    }
-
-    .card {
-      background: var(--paper);
-      border: 1px solid #d4d1c8;
-      border-radius: 12px;
-      padding: 22px;
-    }
-    .upload-grid {
-      display: grid;
-      grid-template-columns: minmax(0, 1.35fr) minmax(300px, 0.9fr);
-      gap: 20px;
-      align-items: start;
-    }
-
-    .field { margin-bottom: 18px; }
-    .field:last-child { margin-bottom: 0; }
-    .field-label {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-      font-weight: 800;
-      font-size: 13px;
-      margin-bottom: 8px;
-    }
-    .field-hint { font-size: 12.5px; font-weight: 700; color: var(--ink-2); }
-
-    .week-row { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
-    input[type="date"], input[type="text"] {
-      font: 700 14px var(--font);
-      color: var(--ink);
-      background: #fff;
-      border: 1px solid #d4d1c8;
-      border-radius: 14px;
-      padding: 0 12px;
-      height: 42px;
-      outline: none;
-    }
-    input[type="date"]:focus, input[type="text"]:focus { outline: 2px solid var(--brick); }
-
-    .chip {
-      border: 1px solid #d4d1c8;
-      background: #fff;
-      color: var(--ink);
-      font: 800 13px var(--font);
-      padding: 0 13px;
-      height: 42px;
-      border-radius: 14px;
-      cursor: pointer;
-
-      white-space: nowrap;
-    }
-    .chip:hover { background: var(--ochre-s); }
-    .icon-btn { width: 42px; padding: 0; display: inline-grid; place-items: center; }
-
-    .dropzone {
-      position: relative;
-      border: 2px dashed var(--ink);
-      border-radius: 18px;
-      padding: 26px 18px;
-      text-align: center;
-      background: var(--cream);
-      cursor: pointer;
-    }
-    .dropzone:hover, .dropzone.drag { background: var(--ochre-s); border-color: var(--brick); }
-    .dropzone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-    .dropzone-title { font-weight: 800; font-size: 15px; }
-    .dropzone-sub { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-top: 3px; }
-
-    .file-selected {
-      margin-top: 10px;
-      display: none;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      border-radius: 14px;
-      background: var(--ochre-s);
-      border: 1px solid #d4d1c8;
-    }
-    .file-selected.show { display: flex; }
-    .file-name { font-weight: 800; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .file-size { font-size: 12px; font-weight: 700; color: var(--ink-2); }
-    .file-clear {
-      border: 1px solid #d4d1c8;
-      background: #fff;
-      color: var(--ink);
-      cursor: pointer;
-      font: 800 16px var(--font);
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      display: grid;
-      place-items: center;
-    }
-
-    .option {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding: 11px 13px;
-      border: 1px solid #d4d1c8;
-      border-radius: 14px;
-      background: #fff;
-      cursor: pointer;
-    }
-    .option + .option { margin-top: 8px; }
-    .option:hover { background: var(--cream); }
-    .option input[type="checkbox"] {
-      width: 18px;
-      height: 18px;
-      accent-color: var(--brick);
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .option-title { font-weight: 700; font-size: 13.5px; }
-
-    .btn-primary {
-      width: 100%;
-      height: 48px;
-      border: 1px solid #d4d1c8;
-      border-radius: 16px;
-      background: var(--brick);
-      color: #fff;
-      font: 800 15px var(--font);
-      cursor: pointer;
-
-
-    }
-    .btn-primary:hover:not(:disabled) { background: var(--brick-d); }
-    .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    .status-title { font-weight: 800; font-size: 18px; margin: 0 0 12px; letter-spacing: -0.02em; }
-    .status-empty { color: var(--ink-2); font-size: 13.5px; font-weight: 600; }
-    .progress-track {
-      height: 10px;
-      background: var(--cream);
-      border: 1px solid #d4d1c8;
-      border-radius: 8px;
-      overflow: hidden;
-      margin: 12px 0;
-    }
-    .progress-fill { height: 100%; width: 0; background: var(--ochre); }
-    .progress-fill.done { background: var(--ok); }
-    .progress-fill.failed { background: var(--err); }
-
-    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-    .stat-box { padding: 10px; background: var(--cream); border: 1px solid #d4d1c8; border-radius: 14px; }
-    .stat-val { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; }
-    .stat-lbl { font-size: 11px; font-weight: 700; color: var(--ink-2); margin-top: 2px; }
-
-    .banner {
-      padding: 10px 13px;
-      border-radius: 14px;
-      font-size: 13px;
-      font-weight: 700;
-      margin-top: 12px;
-      border: 1px solid #d4d1c8;
-    }
-    .banner.ok { background: var(--ok-s); color: var(--ok); }
-    .banner.warn { background: var(--ochre-s); color: #704404; }
-    .banner.err { background: var(--err-s); color: var(--err); }
-
-    .problems-list {
-      margin: 12px 0 0;
-      padding: 0;
-      list-style: none;
-      max-height: 300px;
-      overflow-y: auto;
-      border: 1px solid #d4d1c8;
-      border-radius: 14px;
-      background: #fff;
-    }
-    .problems-list li { padding: 10px 12px; border-bottom: 1px solid var(--line); font-size: 12.5px; }
-    .problems-list li:last-child { border-bottom: 0; }
-    .problem-group { font-weight: 800; }
-    .problem-msg { color: var(--ink-2); margin-top: 2px; word-break: break-word; }
-
-    /* Просмотр расписания */
-    .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-    .group-picker { position: relative; min-width: 220px; flex: 1 1 220px; max-width: 300px; }
-    .group-picker input { width: 100%; }
-    .group-dropdown {
-      position: absolute;
-      left: 0;
-      right: 0;
-      top: calc(100% + 5px);
-      background: #fff;
-      border: 1px solid #d4d1c8;
-      border-radius: 16px;
-
-      max-height: 260px;
-      overflow-y: auto;
-      z-index: 30;
-      display: none;
-    }
-    .group-dropdown.open { display: block; }
-    .group-item { padding: 9px 13px; cursor: pointer; font-weight: 700; font-size: 13.5px; }
-    .group-item:hover, .group-item.active { background: var(--ochre-s); }
-    .group-empty { padding: 10px 13px; color: var(--ink-2); font-size: 13px; }
-
-    .weeks-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 18px; }
-    .week-chip {
-      border: 1px solid #d4d1c8;
-      background: #fff;
-      color: var(--ink);
-      font: 800 12px var(--font);
-      padding: 5px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .week-chip:hover { background: var(--ochre-s); }
-    .week-chip.active { background: var(--ink); color: #fff; }
-
-    .schedule-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .day-card {
-      background: var(--paper);
-      border: 1px solid #d4d1c8;
-      border-radius: 12px;
-
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-    .day-head {
-      padding: 13px 16px;
-      border-bottom: 1px solid #d4d1c8;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      background: var(--cream);
-    }
-    .day-title { font-weight: 800; font-size: 15px; }
-    .day-date { color: var(--ink-2); font-weight: 700; margin-left: 6px; font-size: 13px; }
-    .badge {
-      font-size: 11.5px;
-      padding: 3px 9px;
-      border-radius: 8px;
-      font-weight: 800;
-      border: 1.5px solid var(--ink);
-      white-space: nowrap;
-    }
-    .badge-count { background: var(--ochre); color: var(--ink); }
-    .badge-empty { background: var(--ok-s); color: var(--ok); }
-    .badge-none { background: #fff; color: var(--ink-2); }
-
-    .day-body { padding: 6px 16px 14px; flex: 1; }
-    .day-placeholder { padding: 18px 0 10px; color: var(--ink-2); font-weight: 600; font-size: 13px; }
-    .lesson {
-      display: grid;
-      grid-template-columns: 32px minmax(0, 1fr);
-      gap: 10px;
-      padding: 11px 0;
-      border-bottom: 1px solid var(--line);
-    }
-    .lesson:last-child { border-bottom: 0; }
-    .lesson-num {
-      width: 30px;
-      height: 30px;
-      border-radius: 10px;
-      background: var(--ink);
-      color: #fff;
-      font-weight: 800;
-      font-size: 13px;
-      display: grid;
-      place-items: center;
-    }
-    .lesson-time { font-size: 12px; font-weight: 700; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-    .lesson-subject { font-weight: 800; font-size: 14px; }
-    .lesson-meta { font-size: 12.5px; font-weight: 600; color: var(--ink-2); margin-top: 2px; }
-    .room-link {
-      color: var(--brick);
-      font-weight: 800;
-      text-decoration: none;
-    }
-    .room-link:hover { text-decoration: underline; }
-    .lesson-tag {
-      display: inline-block;
-      margin-top: 4px;
-      font-size: 11.5px;
-      font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 8px;
-      background: var(--ochre-s);
-      border: 1px solid var(--ink);
-    }
-    .day-foot {
-      padding: 9px 16px;
-      border-top: 1px solid var(--line);
-      background: var(--cream);
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--ink-2);
-    }
-
-    @media (max-width: 860px) {
-      .upload-grid, .schedule-grid { grid-template-columns: 1fr; }
-      .count-tag, .pill-link { display: none; }
-    }
-    @media (max-width: 560px) {
-      .bar { flex-wrap: wrap; height: auto; gap: 8px; padding: 12px; }
-      .bar-right { display: none; }
-      .tab-btn { padding: 8px; font-size: 13px; }
-      main { padding: 20px 12px; }
-      .card { padding: 14px; min-width: 0; }
-      .week-row { gap: 5px; }
-      .week-row input { min-width: 0; flex: 1 1 140px; }
-      .field-label { flex-wrap: wrap; gap: 4px; }
-      .group-picker { min-width: 0; }
-      .upload-grid, .schedule-grid { grid-template-columns: minmax(0, 1fr); }
-    }
+    @media(min-width:601px){.quick{display:contents}}
   </style>
 </head>
 <body>
   <header class="bar">
     <a class="brand" href="/admin"><span class="logo">${TSARITSYNO_LOGO_SVG}</span><span class="brand-name">Колледж<br>Царицыно</span></a>
     <nav class="bar-nav" aria-label="Разделы">
-      <button class="tab-btn active" type="button" data-tab="upload">Загрузка</button>
-      <button class="tab-btn" type="button" data-tab="schedule">Просмотр</button>
+      <button class="tab-btn active" type="button" aria-pressed="true" data-tab="upload"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Загрузка</button>
+      <button class="tab-btn" type="button" aria-pressed="false" data-tab="schedule"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M3 10h18M8 3v4m8-4v4"/></svg>Расписание</button>
+      <a href="/map" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3zM9 3v15m6-12v15"/></svg>Карта</a>
+      <a href="/map/qr" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4m-7 0v4h3m4-1v1m0-7h-1"/></svg>QR-коды</a>
     </nav>
-    <div class="bar-right">
-      <a class="pill-link" href="/map" target="_blank">Карта</a>
-      <a class="pill-link" href="/map/qr" target="_blank">QR</a>
-      <span class="count-tag" id="groupCount">…</span>
-    </div>
+    <span class="count-tag" id="groupCount"></span>
   </header>
 
   <main>
@@ -391,30 +153,30 @@ ${BASE_CSS}
                 <span class="field-hint" id="uploadWeekLabel"></span>
               </div>
               <div class="week-row">
-                <button class="chip icon-btn" type="button" id="uploadPrevWeek">←</button>
-                <input id="uploadWeek" type="date" required>
-                <button class="chip icon-btn" type="button" id="uploadNextWeek">→</button>
-                <button class="chip" type="button" id="uploadThisWeek">Эта</button>
-                <button class="chip" type="button" id="uploadFollowingWeek">Следующая</button>
+                <button class="chip icon-btn" type="button" id="uploadPrevWeek" aria-label="Предыдущая неделя">←</button>
+                <input id="uploadWeek" aria-label="Неделя публикации" type="date" required>
+                <button class="chip icon-btn" type="button" id="uploadNextWeek" aria-label="Следующая неделя">→</button>
+                <div class="quick"><button class="chip" type="button" id="uploadThisWeek">Эта неделя</button>
+                <button class="chip" type="button" id="uploadFollowingWeek">Следующая</button></div>
               </div>
             </div>
 
             <div class="field">
               <div class="field-label">
                 <span>Файл расписания</span>
-                <span class="field-hint">.xlsx или .json до 20 МБ</span>
+                <span class="field-hint">XLSX или JSON до 20 МБ</span>
               </div>
               <div class="dropzone" id="dropzone">
-                <input id="fileInput" type="file" accept=".xlsx,.json" required>
-                <div class="dropzone-title">Перетащи .xlsx или .json сюда или нажми</div>
-                <div class="dropzone-sub">Выгрузка расписания колледжа</div>
+                <input id="fileInput" aria-label="Файл расписания" type="file" accept=".xlsx,.json" required>
+                <svg width="26" height="26" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM13 2v7h7M8 13h8m-8 4h5"/></svg>
+                <div class="dropzone-title"><span>Выбрать файл</span><span class="drag-hint" style="color:var(--muted);font-weight:400"> или перетащить сюда</span></div>
               </div>
               <div class="file-selected" id="fileSelected">
                 <div style="min-width:0">
                   <div class="file-name" id="fileName"></div>
                   <div class="file-size" id="fileSize"></div>
                 </div>
-                <button class="file-clear" type="button" id="fileClear">×</button>
+                <button class="file-clear" type="button" id="fileClear" aria-label="Убрать файл">×</button>
               </div>
             </div>
 
@@ -425,7 +187,7 @@ ${BASE_CSS}
               </label>
               <label class="option">
                 <input id="emptyDaysOpt" type="checkbox">
-                <span class="option-title">Пустой день в файле = пар нет</span>
+                <span class="option-title">Подтвердить, что в пустые дни занятий нет</span>
               </label>
             </div>
 
@@ -434,8 +196,8 @@ ${BASE_CSS}
         </div>
 
         <aside class="card" id="statusCard">
-          <h2 class="status-title">Статус</h2>
-          <div id="statusBody" class="status-empty">Ожидает файл</div>
+          <h2 class="status-title">Статус публикации</h2>
+          <div id="statusBody" role="status" class="status-empty">Файл ещё не загружен</div>
         </aside>
       </div>
     </section>
@@ -444,13 +206,13 @@ ${BASE_CSS}
       <h1>Расписание групп</h1>
       <div class="toolbar">
         <div class="group-picker">
-          <input id="groupSearch" type="text" placeholder="Группа…" autocomplete="off">
+          <input id="groupSearch" aria-label="Группа" type="text" placeholder="Группа…" autocomplete="off">
           <div class="group-dropdown" id="groupDropdown"></div>
         </div>
         <div class="week-row">
-          <button class="chip icon-btn" type="button" id="viewPrevWeek">←</button>
-          <input id="viewWeek" type="date">
-          <button class="chip icon-btn" type="button" id="viewNextWeek">→</button>
+          <button class="chip icon-btn" type="button" id="viewPrevWeek" aria-label="Предыдущая неделя">←</button>
+          <input id="viewWeek" aria-label="Неделя просмотра" type="date">
+          <button class="chip icon-btn" type="button" id="viewNextWeek" aria-label="Следующая неделя">→</button>
           <button class="chip" type="button" id="viewThisWeek">Эта неделя</button>
         </div>
       </div>
@@ -523,7 +285,12 @@ ${BASE_CSS}
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        document.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        document.querySelector('.bar-nav').classList.toggle('schedule', btn.dataset.tab === 'schedule');
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          b.classList.toggle('active', b === btn);
+          b.setAttribute('aria-pressed', String(b === btn));
+        });
+        window.scrollTo(0, 0);
         document.querySelectorAll('.panel').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + btn.dataset.tab));
         if (btn.dataset.tab === 'schedule' && selectedGroup) loadSchedule();
       });
@@ -532,6 +299,8 @@ ${BASE_CSS}
     function setUploadWeek(iso) {
       const mon = snapMonday(iso);
       $('uploadWeek').value = mon;
+      $('uploadThisWeek').setAttribute('aria-pressed', String(mon === snapMonday()));
+      $('uploadFollowingWeek').setAttribute('aria-pressed', String(mon === shiftDays(snapMonday(), 7)));
       $('uploadWeekLabel').textContent = formatWeekRange(mon);
     }
     function setViewWeek(iso, reload = true) {
@@ -560,6 +329,7 @@ ${BASE_CSS}
     const dropzone = $('dropzone');
     function updateFileView() {
       const file = fileInput.files && fileInput.files[0];
+      dropzone.hidden = Boolean(file);
       if (!file) { $('fileSelected').classList.remove('show'); return; }
       $('fileName').textContent = file.name;
       $('fileSize').textContent = formatBytes(file.size);
@@ -577,6 +347,7 @@ ${BASE_CSS}
       if (file.size > 20 * 1024 * 1024) { renderError('Максимум 20 МБ'); return; }
       $('sendBtn').disabled = true;
       renderStatus({ status: 'running', total: 0, done: 0, published: 0, notifications: 0, problems: [], fileName: file.name, weekStart: $('uploadWeek').value });
+      revealStatus();
       try {
         const content = await new Promise((resolve, reject) => {
           const reader = new FileReader();
@@ -602,17 +373,24 @@ ${BASE_CSS}
       }
     });
 
+    function revealStatus() {
+      if (window.matchMedia('(max-width: 900px)').matches) {
+        $('statusCard').scrollIntoView({ block: 'start' });
+      }
+    }
+
     function renderError(message) {
       const body = $('statusBody');
       body.className = '';
       body.replaceChildren(el('div', 'banner err', message));
+      revealStatus();
     }
 
     function renderStatus(job) {
       const body = $('statusBody');
       if (!job || job.status === 'idle') {
         body.className = 'status-empty';
-        body.textContent = 'Ожидает файл';
+        body.textContent = 'Файл ещё не загружен';
         return;
       }
       body.className = '';
@@ -729,7 +507,7 @@ ${BASE_CSS}
 
     async function loadSchedule() {
       const grid = $('scheduleGrid');
-      if (!selectedGroup) { grid.replaceChildren(el('div', 'status-empty', 'Сначала загрузи расписание')); return; }
+      if (!selectedGroup) { grid.replaceChildren(el('div', 'status-empty', 'Расписание ещё не загружено')); return; }
       grid.replaceChildren(el('div', 'status-empty', 'Загрузка…'));
       try {
         const days = await api('/admin/api/schedule?' + new URLSearchParams({ group: selectedGroup, week: $('viewWeek').value }));
