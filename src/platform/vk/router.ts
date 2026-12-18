@@ -1,3 +1,4 @@
+import { findRoute, formatRoomTitle } from '../../modules/navigation/pathfinder.js';
 import type { UserProfile } from '../../modules/users/service.js';
 import type { ScheduleResult } from '../../modules/schedule/model.js';
 import { dateForWeekday, toUtcDate, weekStartForDate } from '../../modules/schedule/calendar.js';
@@ -14,6 +15,7 @@ export type RouterDependencies = {
   listAvailableGroups: () => Promise<string[]>;
   getSchedule?: (groupCode: string, date: string) => Promise<ScheduleResult>;
   timeZone?: string;
+  publicBaseUrl?: string;
   now?: () => Date;
 };
 
@@ -44,6 +46,20 @@ export async function handleMessage(
   }
 
   if (/^(?:помощь|команды|help)$/i.test(normalizedText)) return helpText();
+
+  const mapBase = (dependencies.publicBaseUrl ?? 'https://cash.nubuko.ru').replace(/\/+$/, '');
+  if (/^(?:карта|навигация|схема|маршрут)$/i.test(normalizedText)) {
+    return `Интерактивная карта колледжа:\n${mapBase}/map\n\nНапиши «каб 204» или отсканируй QR-код у лестницы на этаже`;
+  }
+  const roomQuery = text.match(/^(?:каб\.?|кабинет|где|как\s+пройти|найти)\s+(.+)$/iu)?.[1]?.trim();
+  if (roomQuery) {
+    const route = findRoute('entrance-main', roomQuery);
+    if (!route) {
+      return `Кабинет «${roomQuery}» не найден на схеме\nПосмотреть карту: ${mapBase}/map`;
+    }
+    const steps = route.steps.map((step, index) => `${index + 1}. ${step.text}`).join('\n');
+    return `${formatRoomTitle(route.toRoom)} (${route.toRoom.floor} этаж)\nКарта: ${mapBase}/map?to=${encodeURIComponent(route.toRoom.code)}\n\n${steps}`;
+  }
 
   if (/^(?:настройки|уведомления)$/i.test(normalizedText)) {
     return `Уведомления об изменениях ${notificationStatus(user.changeNotifications)}. Напишите «уведомления вкл» или «уведомления выкл».`;
@@ -160,4 +176,5 @@ function todayInTimeZone(now: Date, timeZone: string): string {
   if (!year || !month || !day) throw new Error(`Could not determine date in time zone ${timeZone}.`);
   return `${year}-${month}-${day}`;
 }
+
 

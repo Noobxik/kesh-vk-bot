@@ -14,6 +14,23 @@ const WEEKDAYS = new Map<string, number>([
 
 type JsonRecord = Record<string, unknown>;
 
+export function discoverJsonWeekdays(bytes: Uint8Array): Map<string, number[]> {
+  const sourceText = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  const document = JSON.parse(sourceText) as unknown;
+  const result = new Map<string, number[]>();
+  if (!isRecord(document)) return result;
+  const groupCode = typeof document.group === 'string' ? document.group.trim() : '';
+  if (!groupCode || !isRecord(document.days)) return result;
+  const weekdays: number[] = [];
+  for (const dayName of Object.keys(document.days)) {
+    const weekday = WEEKDAYS.get(dayName.trim().toLocaleLowerCase('ru-RU').replaceAll('ё', 'е'));
+    if (weekday !== undefined && !weekdays.includes(weekday)) weekdays.push(weekday);
+  }
+  weekdays.sort((a, b) => a - b);
+  if (weekdays.length) result.set(groupCode, weekdays);
+  return result;
+}
+
 export function parseJson(bytes: Uint8Array, scope: ImportScope): ParsedImport {
   const areaKeys = validateImportScope(scope);
   let sourceText: string;

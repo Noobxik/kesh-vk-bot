@@ -23,6 +23,8 @@ const environmentSchema = z.object({
   VK_SECRET: z.string().trim().default(''),
   VK_ACCESS_TOKEN: z.string().trim().default(''),
   VK_API_VERSION: z.string().trim().min(1).default('5.199'),
+  VK_MINI_APP_SECRET: z.string().trim().default(''),
+  PUBLIC_BASE_URL: z.string().trim().min(1).default('https://cash.nubuko.ru'),
   ADMIN_VK_IDS: z.string().trim().default(''),
 });
 
@@ -40,8 +42,10 @@ export type AppConfig = {
     secret: string | null;
     accessToken: string | null;
     apiVersion: string;
+    miniAppSecret: string | null;
   };
   adminVkIds: number[];
+  publicBaseUrl: string;
 };
 
 export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
@@ -96,7 +100,9 @@ export function loadConfig(env: NodeJS.ProcessEnv): AppConfig {
       secret: value.VK_SECRET || null,
       accessToken: value.VK_ACCESS_TOKEN || null,
       apiVersion: value.VK_API_VERSION,
+      miniAppSecret: value.VK_MINI_APP_SECRET || null,
     },
     adminVkIds,
+    publicBaseUrl: value.PUBLIC_BASE_URL,
   };
 }

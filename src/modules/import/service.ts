@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { basename } from 'node:path';
+import type * as XLSX from 'xlsx';
 import { Prisma } from '../../generated/prisma/client.js';
 import type { PrismaClient } from '../../generated/prisma/client.js';
 import type { Change, ImportIssue, ImportScope, ParsedImport } from '../schedule/model.js';
@@ -28,25 +29,29 @@ export class ImportService {
     format: 'xlsx' | 'json',
     sourceFileName: string,
     scope: ImportScope,
+    options: { workbook?: XLSX.WorkBook; fileHash?: string; archiveSourceFile?: boolean } = {},
   ): Promise<{ draftId: string; issues: ImportIssue[] }> {
     if (bytes.byteLength === 0) throw new Error('Import file is empty.');
     if (bytes.byteLength > MAX_IMPORT_FILE_BYTES) {
       throw new Error(`Import file exceeds the ${MAX_IMPORT_FILE_BYTES / (1024 * 1024)} MiB limit.`);
     }
-    const parsed = await parseSource(bytes, format, scope);
+    const parsed = format === 'xlsx' && options.workbook
+      ? await parseXlsx(options.workbook, scope)
+      : await parseSource(bytes, format, scope);
     const issues = validateParsedImport(parsed, scope);
     const draftId = randomUUID();
     const itemIds = new Map(parsed.sourceItems.map((item) => [item.location, randomUUID()]));
     const document = createDraftDocument({
       draftId,
-      fileHash: createHash('sha256').update(bytes).digest('hex'),
+      fileHash: options.fileHash ?? createHash('sha256').update(bytes).digest('hex'),
       format,
       scope,
       parsed,
       issues,
       itemIds,
     });
-    await this.imports.createDraft(document, basename(sourceFileName).slice(0, 255), bytes);
+    const archivedBytes = options.archiveSourceFile === false ? null : bytes;
+    await this.imports.createDraft(document, basename(sourceFileName).slice(0, 255), archivedBytes);
     await this.imports.saveDraft(document, issues, 0);
     return { draftId, issues };
   }
