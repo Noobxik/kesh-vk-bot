@@ -80,3 +80,4 @@ function formatDate(date: string): string {
   }).format(value);
   return formatted.charAt(0).toLocaleUpperCase('ru-RU') + formatted.slice(1);
 }
+
