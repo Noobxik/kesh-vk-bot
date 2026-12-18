@@ -43,7 +43,8 @@ export function findRoute(
 ): NavigationRoute | null {
   const nodeById = new Map<string, GraphNode>(building.nodes.map((node) => [node.id, node]));
   const startNode = nodeById.get(fromNodeId) ?? nodeById.get(findRoom(fromNodeId, building)?.doorNodeId ?? '');
-  const targetRoom = findRoom(toQuery, building);
+  const targetRoom = building.rooms.find((room) => room.category === 'stairs' && room.id === toQuery)
+    ?? findRoom(toQuery, building);
   if (!startNode || !targetRoom) return null;
 
   const goalNode = nodeById.get(targetRoom.doorNodeId);
@@ -128,7 +129,7 @@ function buildSegments(pathNodes: GraphNode[], targetRoom: MapRoom): RouteSegmen
   }
 
   const lastSegment = segments[segments.length - 1];
-  if (lastSegment && lastSegment.floor === targetRoom.floor) {
+  if (lastSegment && targetRoom.category !== 'stairs' && lastSegment.floor === targetRoom.floor) {
     const prevPt = lastSegment.points[lastSegment.points.length - 1];
     const centerX = targetRoom.x + targetRoom.w / 2;
     const centerY = targetRoom.y + targetRoom.h / 2;
